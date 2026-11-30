@@ -95,18 +95,6 @@ def charger_donnees(fichiers):
 
   return donnees
 
-def idf(mot, donnees):
-  compteur = 0
-  for doc in donnees.keys():
-     if mot in donnees[doc]["texte"].keys():
-        compteur += 1
-  if compteur == 0:
-     return 0
-  
-  return math.log10(len(donnees.keys())/compteur)
-          
-           
-
 
 def charger_donnees_position(fichiers):
   stemmer = PorterStemmer()
@@ -114,6 +102,7 @@ def charger_donnees_position(fichiers):
   motsKgram = {}
   stopW = charger_stopWord("data/stopwords.txt")
   stopW = [stemmer.stem(word) for word in stopW]
+
   for fichier in fichiers:
      with open(fichier, 'r') as f:
         contenu = BeautifulSoup(f.read(), "html.parser")
@@ -129,6 +118,7 @@ def charger_donnees_position(fichiers):
               mot_clean = mot.lower()
             
               terme = stemmer.stem(mot_clean)
+
               if terme in stopW:
                   continue
               motAux = "$"+mot_clean+"$"
@@ -138,6 +128,7 @@ def charger_donnees_position(fichiers):
                     if (bigramme not in motsKgram.keys()):
                        motsKgram[bigramme] = set()
                     motsKgram[bigramme].add(mot_clean)
+
 
               positions_par_terme.setdefault(terme, []).append(pos)
 
@@ -151,6 +142,16 @@ def tf(mot, document):
      return 1 + math.log(document["texte"][mot])
   return 0
 
+def idf(mot, donnees):
+  compteur = 0
+  for doc in donnees.keys():
+     if mot in donnees[doc]["texte"].keys():
+      compteur += 1
+  if compteur == 0:
+    return 0
+  
+  return math.log10(len(donnees.keys())/compteur)
+
 def tfidf(mot, document, donnees):
-   return tf(mot, document) * idf(mot, donnees)
+  return tf(mot, document) * idf(mot, donnees)
 
