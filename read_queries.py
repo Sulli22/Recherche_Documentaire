@@ -111,7 +111,7 @@ def idf(mot, donnees):
 def charger_donnees_position(fichiers):
   stemmer = PorterStemmer()
   donnees = {}
-
+  motsKgram = {}
   stopW = charger_stopWord("data/stopwords.txt")
   stopW = [stemmer.stem(word) for word in stopW]
   for fichier in fichiers:
@@ -127,17 +127,24 @@ def charger_donnees_position(fichiers):
           positions_par_terme = {}
           for pos, mot in enumerate(texte):
               mot_clean = mot.lower()
-
+            
               terme = stemmer.stem(mot_clean)
               if terme in stopW:
                   continue
+              motAux = "$"+mot_clean+"$"
+              if len(motAux)>=2:
+                 for i in range(len(motAux)-1):
+                    bigramme = motAux[i:i+2]
+                    if (bigramme not in motsKgram.keys()):
+                       motsKgram[bigramme] = set()
+                    motsKgram[bigramme].add(mot_clean)
 
               positions_par_terme.setdefault(terme, []).append(pos)
 
           donnees[docno] = positions_par_terme
           
 
-  return donnees
+  return donnees, motsKgram
 
 def tf(mot, document):
   if mot in document["texte"].keys():
