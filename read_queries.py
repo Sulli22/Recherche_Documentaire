@@ -5,6 +5,8 @@ from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from bs4 import BeautifulSoup
 import string
+import math 
+
 
 def charger_requete(nom_fichier):
     stemmer = PorterStemmer()
@@ -46,7 +48,7 @@ def charger_stopWord(nom_fichier):
 
       for ligne in lignes:
         tab.add(ligne.strip())
-        
+
       for ponctuation in string.punctuation:
          tab.add(ponctuation)
 
@@ -92,8 +94,19 @@ def charger_donnees(fichiers):
           donnees[docno] = {"texte":fdist}
 
   return donnees
+
+def idf(mot, donnees):
+  compteur = 0
+  for doc in donnees.keys():
+     if mot in donnees[doc]["texte"].keys():
+        compteur += 1
+  if compteur == 0:
+     return 0
+  
+  return math.log10(len(donnees.keys())/compteur)
           
            
+
 
 def charger_donnees_position(fichiers):
   stemmer = PorterStemmer()
@@ -125,3 +138,12 @@ def charger_donnees_position(fichiers):
           
 
   return donnees
+
+def tf(mot, document):
+  if mot in document["texte"].keys():
+     return 1 + math.log(document["texte"][mot])
+  return 0
+
+def tfidf(mot, document, donnees):
+   return tf(mot, document) * idf(mot, donnees)
+
