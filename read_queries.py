@@ -4,9 +4,8 @@ from nltk.probability import FreqDist
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from bs4 import BeautifulSoup
+import string
 
-nltk.download("stopwords")
-nltk.download('punkt_tab')
 def charger_requete(nom_fichier):
     stemmer = PorterStemmer()
     tab={}
@@ -46,7 +45,10 @@ def charger_stopWord(nom_fichier):
       lignes = f.readlines() 
 
       for ligne in lignes:
-        tab.append(ligne.strip())
+        tab.add(ligne.strip())
+        
+      for ponctuation in string.punctuation:
+         tab.add(ponctuation)
 
     return tab
 
@@ -71,7 +73,7 @@ def charger_donnees(fichiers):
   stemmer = PorterStemmer()
   donnees = {}
   stopW = charger_stopWord("data/stopwords.txt")
-  
+  stopW = [stemmer.stem(word) for word in stopW]
   for fichier in fichiers:
      with open(fichier, 'r') as f:
         contenu = BeautifulSoup(f.read(), "html.parser")
