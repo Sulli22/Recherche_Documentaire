@@ -112,8 +112,7 @@ def charger_donnees_position(fichiers):
   stemmer = PorterStemmer()
   donnees = {}
 
-  stopW = charger_stopWord("data/stopwords.txt")
-  stopW = [stemmer.stem(word) for word in stopW]
+  
   for fichier in fichiers:
      with open(fichier, 'r') as f:
         contenu = BeautifulSoup(f.read(), "html.parser")
@@ -129,8 +128,7 @@ def charger_donnees_position(fichiers):
               mot_clean = mot.lower()
 
               terme = stemmer.stem(mot_clean)
-              if terme in stopW:
-                  continue
+             
 
               positions_par_terme.setdefault(terme, []).append(pos)
 
