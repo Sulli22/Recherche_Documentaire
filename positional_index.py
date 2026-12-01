@@ -17,20 +17,6 @@ def positional_index(mot, nom_doc):
     return [terme, nb_docs, postings]
 
 
-def positional_index(mot, nom_doc):
-    stemmer = PorterStemmer()
-    terme = stemmer.stem(mot.lower())
-    donnee = charger_donnees_position(nom_doc)
-
-    postings = {}
-    nb_docs = 0
-
-    for docno, pos in donnee.items():
-        if terme in pos:
-            nb_docs += 1
-            postings[docno] = pos[terme]
-
-    return [terme, nb_docs, postings]
 
 
 def phrase_position(phrase, nom_doc):
@@ -74,7 +60,56 @@ def phrase_position(phrase, nom_doc):
               
 
                
-               
+def  proximite_position(a,b,ecart,nom_doc):
+
+    
+        
+     stemmer = PorterStemmer()
+     mots = [stemmer.stem(a.lower()),stemmer.stem(b.lower())]
+    
+        
+     index_mots = [positional_index(mot, nom_doc)[2] for mot in mots]
+    
+       
+     docs_communs = list(index_mots[0].keys())
+     for postings in index_mots[1:]:
+          docs_communs = [doc for doc in docs_communs if doc in postings]
+    
+     resultats = []
+    
+       
+     for docno in docs_communs:
+          positions_premier_mot = index_mots[0][docno]
+          positions_deuxieme_mot= index_mots[1][docno]
+          print(positions_premier_mot)
+          print(positions_deuxieme_mot)
+          for pos_debut in positions_premier_mot:
+              
+              
+              
+              tr=True
+              for i in range (0,ecart+1):
+            
+                if (pos_debut+i) not in positions_deuxieme_mot and (pos_debut-i) not in positions_deuxieme_mot:
+                            tr = False
+                            
+                else:
+                    tr=True
+                    break
+            
+                  
+              if tr:
+
+                resultats.append(docno)
+                break  
+              
+
+
+
+   
+     return resultats
+                  
+    
 
           
      
