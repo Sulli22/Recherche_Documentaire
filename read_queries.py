@@ -30,11 +30,6 @@ def charger_requete(nom_fichier):
                w=stemmer.stem(wrd)
                cont.append(w)
             tab[id_req]=FreqDist(cont)
-
-
-
-          
-
     return tab
 
 
@@ -89,8 +84,9 @@ def charger_donnees(fichiers):
           
           fdist = FreqDist()
           for mot in texte:
+            mot = stemmer.stem(mot)
             if mot.lower() not in stopW:
-              fdist[mot.lower()] += 1
+              fdist[stemmer.stem(mot).lower()] += 1
           donnees[docno] = {"texte":fdist}
 
   return donnees
@@ -111,7 +107,7 @@ def charger_donnees_position(fichiers):
           docno = doc.find("docno").get_text(strip=True)
     
           texte = doc.find("text").get_text()
-      
+
           texte = word_tokenize(texte)
           positions_par_terme = {}
           for pos, mot in enumerate(texte):
@@ -137,7 +133,9 @@ def charger_donnees_position(fichiers):
 
   return donnees, motsKgram
 
+
 def tf(mot, document):
+  
   if mot in document["texte"].keys():
      return 1 + math.log(document["texte"][mot])
   return 0
@@ -145,13 +143,20 @@ def tf(mot, document):
 def idf(mot, donnees):
   compteur = 0
   for doc in donnees.keys():
+     
      if mot in donnees[doc]["texte"].keys():
       compteur += 1
   if compteur == 0:
     return 0
-  
+
   return math.log10(len(donnees.keys())/compteur)
 
 def tfidf(mot, document, donnees):
+  stemmer = PorterStemmer()
+  mot = mot.lower()
+  mot = stemmer.stem(mot)
   return tf(mot, document) * idf(mot, donnees)
+
+def valeursDocumentsRequete(requete, donnes):
+    print()
 
