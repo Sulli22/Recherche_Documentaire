@@ -1,21 +1,20 @@
 from read_queries import charger_donnees_position
 from nltk.stem import PorterStemmer
 
-def positional_index(mot, nom_doc):
+def positional_index(mot, donnees):
     stemmer = PorterStemmer()
     terme = stemmer.stem(mot.lower())
-    donnee = charger_donnees_position(nom_doc)
-
+   
     postings = {}
     nb_docs = 0
 
-    for docno, pos in donnee.items():
+    for docno, pos in donnees.items():
         if terme in pos:
             nb_docs += 1
             postings[docno] = pos[terme]
 
-    return [terme, nb_docs, postings]
 
+    return {"mot":terme, "nb_docs": nb_docs, "docs": postings}
 
 
 
@@ -31,7 +30,7 @@ def phrase_position(phrase, nom_doc):
     mots = [stemmer.stem(j.lower()) for j in mots_aux]
 
     
-    index_mots = [positional_index(mot, nom_doc)[2] for mot in mots]
+    index_mots = [positional_index(mot, nom_doc)["docs"] for mot in mots]
 
    
     docs_communs = list(index_mots[0].keys())
