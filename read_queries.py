@@ -100,8 +100,7 @@ def charger_donnees_position(fichiers):
   stemmer = PorterStemmer()
   donnees = {}
   motsKgram = {}
-  stopW = charger_stopWord("data/stopwords.txt")
-  stopW = [stemmer.stem(word) for word in stopW]
+
 
   for fichier in fichiers:
      with open(fichier, 'r') as f:
@@ -119,8 +118,7 @@ def charger_donnees_position(fichiers):
             
               terme = stemmer.stem(mot_clean)
 
-              if terme in stopW:
-                  continue
+              
               motAux = "$"+mot_clean+"$"
               if len(motAux)>=2:
                  for i in range(len(motAux)-1):
