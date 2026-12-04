@@ -9,25 +9,24 @@ import math
 
 
 def charger_requete(nom_fichier):
-    stemmer = PorterStemmer()
-    tab={}
-    stopW=charger_stopWord("data/stopwords.txt")
-    with open(nom_fichier, 'r') as f:
-      lignes = f.readlines() 
+    tab = {}
 
-      for ligne in lignes:
-        lg = ligne.strip()
-        lgSplit = lg.split("\"")
-        lgSplit = lgSplit.remove()
-        for i in range(0,len(lgSplit), 2):
-           mots = lgSplit[i].split()
-           id = mots[0].replace(".","")
-           motsId = []
-           for j in range(1, len(mots)):
-              motsId.append(mots[j])
-            
+    with open(nom_fichier, "r", encoding="utf-8") as f:
+        for ligne in f:
+            lg = ligne.strip()
+            if not lg:
+                continue
+
+            # Supprime les guillemets éventuels et découpe
+           
+            mots = lg.split()
+
+            query_id = mots[0].replace(".", "")
+            requete = " ".join(mots[1:])  # Requête complète en une seule chaîne
+
+            tab[query_id] = requete
+
     return tab
-
 
     
 
@@ -185,5 +184,7 @@ def cosine_score(tfidfRequete, donnees):
   return scores
      
     
+
+
 
 
