@@ -16,20 +16,16 @@ def charger_requete(nom_fichier):
       lignes = f.readlines() 
 
       for ligne in lignes:
-        lg=[]
-        lg.append(ligne.strip().split())
-        print(lg[0][0])
-        id_req=lg[0][0]
-        tab.setdefault(id_req,{})
-        for aux in lg:
-           
-            cont=[]
-            for wrd in aux[1:]:
-              if(wrd not in stopW):
-               
-               w=stemmer.stem(wrd)
-               cont.append(w)
-            tab[id_req]=FreqDist(cont)
+        lg = ligne.strip()
+        lgSplit = lg.split("\"")
+        lgSplit = lgSplit.remove()
+        for i in range(0,len(lgSplit), 2):
+           mots = lgSplit[i].split()
+           id = mots[0].replace(".","")
+           motsId = []
+           for j in range(1, len(mots)):
+              motsId.append(mots[j])
+            
     return tab
 
 
@@ -132,10 +128,10 @@ def charger_donnees_position(fichiers):
   return donnees, motsKgram
 
 
-def tf(mot, document):
+def tf(mot, documentTexte):
   
-  if mot in document["texte"].keys():
-     return 1 + math.log(document["texte"][mot])
+  if mot in documentTexte.keys():
+     return 1 + math.log10(documentTexte[mot])
   return 0
 
 def idf(mot, donnees):
@@ -155,6 +151,39 @@ def tfidf(mot, document, donnees):
   mot = stemmer.stem(mot)
   return tf(mot, document) * idf(mot, donnees)
 
-def valeursDocumentsRequete(requete, donnes):
-    print()
+def tfidf_requete(requete, donnees):
+  tfidfRequete = {}
+  for mot in requete:
+    if mot not in tfidfRequete.keys():
+      tfidfRequete[mot] = tfidf(mot, requete, donnees)
+
+  return tfidfRequete
+
+# Plus le score d'un document est proche de 1 plus il est proche de la requête
+def cosine_score(tfidfRequete, donnees):
+  scores = {doc:0 for doc in donnees.keys()}
+
+  
+  qNorme = sum([poids**2 for mot,poids in tfidfRequete.items()])
+  qNorme = math.sqrt(qNorme)
+
+  for doc in donnees.keys():
+    texteDoc = donnees[doc]["texte"]
+    produitScalaire = 0
+    for mot, poidsQ in tfidfRequete.items():
+      if (mot in texteDoc):
+          poidsD = tfidf(mot, texteDoc, donnees)
+          produitScalaire += poidsQ * poidsD
+
+      
+
+    dNorme = sum([tfidf(mot, texteDoc, donnees)**2 for mot in texteDoc])
+    dNorme = math.sqrt(dNorme)
+    if (qNorme>0 and dNorme>0):
+      scores[doc] = produitScalaire/(qNorme*dNorme)
+
+  return scores
+     
+    
+
 
