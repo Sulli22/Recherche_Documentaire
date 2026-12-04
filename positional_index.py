@@ -20,7 +20,7 @@ def positional_index(mot, donnees):
 
 def phrase_position(phrase, nom_doc):
     mots_aux = phrase.split()
-    
+    donnees,_ = charger_donnees_position(nom_doc)
        
     mots=[]
     if not mots_aux:
@@ -30,7 +30,7 @@ def phrase_position(phrase, nom_doc):
     mots = [stemmer.stem(j.lower()) for j in mots_aux]
 
     
-    index_mots = [positional_index(mot, nom_doc)["docs"] for mot in mots]
+    index_mots = [positional_index(mot, donnees)["docs"] for mot in mots]
 
    
     docs_communs = list(index_mots[0].keys())
@@ -64,10 +64,11 @@ def  proximite_position(a,b,ecart,nom_doc):
     
         
      stemmer = PorterStemmer()
+     donnees,_ = charger_donnees_position(nom_doc)
      mots = [stemmer.stem(a.lower()),stemmer.stem(b.lower())]
     
         
-     index_mots = [positional_index(mot, nom_doc)[2] for mot in mots]
+     index_mots = [positional_index(mot, donnees)["docs"] for mot in mots]
     
        
      docs_communs = list(index_mots[0].keys())
