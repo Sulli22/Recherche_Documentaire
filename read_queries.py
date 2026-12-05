@@ -64,6 +64,7 @@ def charger_stemp(nom_fichier):
 def charger_donnees(fichiers):
   stemmer = PorterStemmer()
   donnees = {}
+  motsKgram = {}
   stopW = charger_stopWord("data/stopwords.txt")
   stopW = [stemmer.stem(word) for word in stopW]
   for fichier in fichiers:
@@ -72,26 +73,36 @@ def charger_donnees(fichiers):
     
         for doc in contenu.find_all("doc"):
           docno = doc.find("docno").get_text(strip=True)
-    
-          texte = doc.find("text").get_text()
-      
-          texte = word_tokenize(texte)
-          
+          liste_textes = []
+          textes = doc.find_all("text")
           fdist = FreqDist()
-          for mot in texte:
-            mot = stemmer.stem(mot)
-            if mot.lower() not in stopW:
-              fdist[stemmer.stem(mot).lower()] += 1
-          donnees[docno] = {"texte":fdist}
+          for texte in textes:
+            val_texte = texte.get_text()
+            liste_textes.append(val_texte)
+            val_texte = word_tokenize(val_texte)
+            
+            for mot in val_texte:
+              mot = mot.lower()
+              mot_clean = mot.lower()
+              terme = stemmer.stem(mot)
+              if terme.lower() not in stopW:
+                terme = stemmer.stem(mot)
+                fdist[terme] += 1
+                motAux = "$"+mot_clean+"$"
+                if len(motAux)>=2:
+                  for i in range(len(motAux)-1):
+                    bigramme = motAux[i:i+2]
+                    if (bigramme not in motsKgram.keys()):
+                      motsKgram[bigramme] = set()
+                    motsKgram[bigramme].add(mot_clean)
+          donnees[docno] = {"mots":fdist, "textes":liste_textes}
 
-  return donnees
+  return donnees, motsKgram
 
 
 def charger_donnees_position(fichiers):
   stemmer = PorterStemmer()
   donnees = {}
-  motsKgram = {}
-
 
   for fichier in fichiers:
      with open(fichier, 'r') as f:
@@ -109,22 +120,12 @@ def charger_donnees_position(fichiers):
             
               terme = stemmer.stem(mot_clean)
 
-              
-              motAux = "$"+mot_clean+"$"
-              if len(motAux)>=2:
-                 for i in range(len(motAux)-1):
-                    bigramme = motAux[i:i+2]
-                    if (bigramme not in motsKgram.keys()):
-                       motsKgram[bigramme] = set()
-                    motsKgram[bigramme].add(mot_clean)
-
-
               positions_par_terme.setdefault(terme, []).append(pos)
 
           donnees[docno] = positions_par_terme
           
 
-  return donnees, motsKgram
+  return donnees
 
 
 def tf(mot, documentTexte):
@@ -137,7 +138,7 @@ def idf(mot, donnees):
   compteur = 0
   for doc in donnees.keys():
      
-     if mot in donnees[doc]["texte"].keys():
+     if mot in donnees[doc]["mots"].keys():
       compteur += 1
   if compteur == 0:
     return 0
@@ -167,7 +168,7 @@ def cosine_score(tfidfRequete, donnees):
   qNorme = math.sqrt(qNorme)
 
   for doc in donnees.keys():
-    texteDoc = donnees[doc]["texte"]
+    texteDoc = donnees[doc]["mots"]
     produitScalaire = 0
     for mot, poidsQ in tfidfRequete.items():
       if (mot in texteDoc):

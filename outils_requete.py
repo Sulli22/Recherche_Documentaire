@@ -16,19 +16,19 @@ def charger_textes_docs(fichiers):
     return textes
 
 
-def recherche_et_classement(requetes, fichiers, data_tfidf=None, stop_words=None):
-    if data_tfidf is None:
-        data_tfidf = charger_donnees(fichiers)
+def recherche_et_classement(requetes, fichiers, bigrammes=None, data_tfidf=None, stop_words=None):
+    if data_tfidf is None or bigrammes is None:
+        data_tfidf, bigrammes = charger_donnees(fichiers)
     if stop_words is None:
         stop_words = charger_stopWord("data/stopwords.txt")
 
     # 1. Filtrage booléen / positionnel / tolérant
-    docs_par_requete = lecture_requete(requetes, fichiers)
+    docs_par_requete, requetes_expansees = lecture_requete(requetes, bigrammes, fichiers)
 
     # 2. Classement par score cosinus sur les documents filtrés
     resultats_classes = {}
     for req_id, docs in docs_par_requete.items():
-        req_fdist = preparer_requete_tfidf(requetes[req_id], stop_words)
+        req_fdist = preparer_requete_tfidf(requetes_expansees[req_id], stop_words)
         vec_req = tfidf_requete(req_fdist, data_tfidf)
         scores = cosine_score(vec_req, data_tfidf)
 
@@ -39,20 +39,22 @@ def recherche_et_classement(requetes, fichiers, data_tfidf=None, stop_words=None
     return resultats_classes
 
 
-def top_3_textes(requete_texte, fichiers, data_tfidf=None, stop_words=None, textes_docs=None):
-    if data_tfidf is None:
-        data_tfidf = charger_donnees(fichiers)
+def top_3_textes(requete_texte, fichiers, data_tfidf=None,bigrammes=None, stop_words=None, textes_docs=None):
+    if data_tfidf is None or bigrammes is None:
+        data_tfidf, bigrammes = charger_donnees(fichiers)
     if stop_words is None:
         stop_words = charger_stopWord("data/stopwords.txt")
     if textes_docs is None:
         textes_docs = charger_textes_docs(fichiers)
+    
 
     classes = recherche_et_classement(
-        {"q": requete_texte},
+        {"q": requete_texte},   
         fichiers,
+        bigrammes=bigrammes,
         data_tfidf=data_tfidf,
         stop_words=stop_words,
-    )["q"]
+)["q"]
 
     return [
         {

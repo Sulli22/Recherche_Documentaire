@@ -15,7 +15,7 @@ def preparer_requete_tfidf(requete_texte, stop_words):
     fdist = FreqDist()
     for mot in requete_texte.split():
         m_low = mot.lower().strip(string.punctuation)
-        if not m_low or m_low in {"and", "or"} or "\\" in m_low or "*" in m_low:
+        if not m_low or m_low in {"and", "or"} or "\\" in m_low:
             continue
         m_stem = stemmer.stem(m_low)
         if stop_words and (m_low in stop_words or m_stem in stop_words):
@@ -204,25 +204,107 @@ def traitement_requete(requete, positions, nom_doc=None, donnees=None, stop_word
 def traitement_guillemet(requete, positions, nom_doc=None, donnees=None):
     return phrase_position(requete, nom_doc, donnees)
 
-def lecture_requete(requetes, nom_doc=None):
+def joker(element, bigrammes_docs):
+    if not bigrammes_docs:
+        return []
+    
+   
+    # Permet de récupérer uniquement le mot avec l'étoile
+    morceaux_etoile = re.findall(r"[A-Za-z0-9_-]*\*[A-Za-z0-9*_-]*", element.lower())
+    mots_trouves = []
+    for morceau in morceaux_etoile:
+        if "*" in morceau and re.search(r"[a-z0-9]", morceau):
+
+            morceau_sans_etoile = morceau.replace("*", " ").strip()
+            morceau_split = morceau_sans_etoile.split()
+            morceau_aux = morceau_sans_etoile
+            bigrammes = []
+
+            def ajout_bigrammes(morceau):
+                for i in range(0, len(morceau)-1):
+                    bigramme = morceau[i:i+2]
+                    if bigramme not in bigrammes:
+                        bigrammes.append(bigramme)
+
+            if len(morceau_split) == 1:
+                if morceau[0] == "*" and morceau[-1] != "*":
+                    morceau_aux = morceau_aux+"$"
+                elif morceau[0] != "*" and morceau[-1] == "*":
+                    morceau_aux = "$" + morceau_aux
+
+                ajout_bigrammes(morceau_aux)
+            else:
+                morceau_aux = "$"+morceau_split[0]
+                ajout_bigrammes(morceau_aux)
+                if morceau[-1] != "*":
+                    morceau_aux = morceau_split[-1]+"$"
+                else:
+                    morceau_aux = morceau_split[-1]
+                ajout_bigrammes(morceau_aux)
+
+                    
+
+            for i in range(1, len(morceau_split)-1):
+                morceau_aux = morceau_split[i]
+                ajout_bigrammes(morceau_aux)
+            mots_valide = []
+                    
+            if len(bigrammes)>=1:
+                bigramme = bigrammes[0]
+                if bigramme in bigrammes_docs.keys():
+                    mots_valide = list(bigrammes_docs[bigrammes[0]])
+                    
+            for i in range(1, len(bigrammes)):
+                if bigrammes[i] in bigrammes_docs.keys():
+                    mots_valide = [mot for mot in mots_valide if mot in bigrammes_docs[bigrammes[i]]]
+                    if not mots_valide:
+                        break
+                else:
+                    mots_valide = []
+                    break
+            regex = "^"+".*".join(re.escape(m) for m in morceau.split("*")) + "$" 
+            mots_valide = [mot for mot in mots_valide if re.match(regex, mot)]
+            for mot in mots_valide:
+                if mot not in mots_trouves:
+                    mots_trouves.append(mot)
+            
+    return mots_trouves
+
+
+def expanser_requete(contenu, bigrammes_docs):
+    mots = contenu.split()
+    nouveaux_mots = []
+    for element in mots:
+        if "*" in element and re.search(r"[A-Za-z0-9]", element):
+            nouveaux_mots.extend(joker(element, bigrammes_docs))
+        else:
+            nouveaux_mots.append(element)
+    return nouveaux_mots
+              
+
+def lecture_requete(requetes,bigrammes_docs,nom_doc=None):
     doc_rep = {}
-    donnees_globales, _ = charger_donnees_position(nom_doc) if nom_doc is not None else (None, None)
+    requetes_expansees = {}
+    donnees_globales = charger_donnees_position(nom_doc) if nom_doc is not None else {}
     stop_words = charger_stopWord("data/stopwords.txt")
 
     for id_requete, contenu in requetes.items():
         contenu, _ = corriger_texte_requete(contenu, stop_words)
-        mots = contenu.split()
-        positions = {
-            "or": [],
-            "and": [],
-            '"': [],
-            "*": [],
-            "backslash_chiffre": [],
-        }
+       
+        mots = expanser_requete(contenu, bigrammes_docs)      
+        requetes_expansees[id_requete] = " ".join(mots)     
 
+        positions = {
+                    "or": [],
+                    "and": [],
+                    '"': [],
+                    "*": [],
+                    "backslash_chiffre": [],
+                }
+        
         for index, element in enumerate(mots):
             elem_min = element.lower()
-
+        
             if elem_min in ("or", "and"):
                 positions[elem_min].append(index)
             if '"' in element:
@@ -231,40 +313,27 @@ def lecture_requete(requetes, nom_doc=None):
                 positions["*"].append(index)
             if re.search(r"\\\d", element):
                 positions["backslash_chiffre"].append(index)
-
+        
         pos_guillemets = positions['"']
         morceaux_guillemets = []
-
+        
         if pos_guillemets:
             for i in range(0, len(pos_guillemets) - 1, 2):
                 debut = pos_guillemets[i]
                 fin = pos_guillemets[i + 1]
-
+        
                 for cle in ("or", "and", "*", "backslash_chiffre"):
                     positions[cle] = [k for k in positions[cle] if not (debut < k < fin)]
-
+        
                 if debut < fin:
                     morceaux_guillemets.append(mots[debut + 1 : fin])
-
+        
             mots = [el for idx, el in enumerate(mots) if idx not in pos_guillemets]
             positions["or"] = [idx for idx, el in enumerate(mots) if el.lower() == "or"]
             positions["and"] = [idx for idx, el in enumerate(mots) if el.lower() == "and"]
             positions["*"] = [
                 idx for idx, el in enumerate(mots) if "*" in el and re.search(r"[A-Za-z0-9]", el)
             ]
-
-        list_mot_etoile_avec_position = []
-        for index, element in enumerate(mots):
-            if "*" in element and re.search(r"[A-Za-z0-9]", element):
-                morceaux_etoile = re.findall(r"[A-Za-z0-9_-]*\*[A-Za-z0-9*_-]*", element.lower())
-                for morceau in morceaux_etoile:
-                    morceau_propre = re.sub(r"^(?:and|or)|(?:and|or)$", "", morceau)
-                    if "*" in morceau_propre and re.search(r"[a-z0-9]", morceau_propre):
-                        list_mot_etoile_avec_position.append((morceau_propre, index))
-
-        
-        print("mots* :", [mot for mot, _ in list_mot_etoile_avec_position]) #test
-        
         def est_un_guillemet(morceau):
             return morceau in morceaux_guillemets
 
@@ -288,4 +357,5 @@ def lecture_requete(requetes, nom_doc=None):
 
         doc_rep[id_requete] = evaluer_blocs(resultat_requete)
 
-    return doc_rep
+    return doc_rep, requetes_expansees
+
