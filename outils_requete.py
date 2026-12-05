@@ -4,15 +4,17 @@ from read_queries import charger_donnees, charger_stopWord, cosine_score, tfidf_
 from requete import lecture_requete, preparer_requete_tfidf
 
 
-def charger_textes_docs(fichiers):
+def charger_textes_docs(data):
     textes = {}
-    for fichier in fichiers:
-        with open(fichier, "r", encoding="utf-8") as f:
-            soup = BeautifulSoup(f.read(), "html.parser")
-            for doc in soup.find_all("doc"):
-                docno = doc.find("docno").get_text(strip=True)
-                texte = doc.find("text").get_text(" ", strip=True)
-                textes[docno] = texte
+    for docno in data.keys():
+        liste_textes = data[docno]["textes"]
+        chaine_textes = "{"
+        for i in range(0, len(liste_textes)):
+            chaine_textes += f"\n Texte {i+1} : {liste_textes[i]}"
+
+        
+        textes[docno] = chaine_textes
+
     return textes
 
 
@@ -45,7 +47,7 @@ def top_3_textes(requete_texte, fichiers, data_tfidf=None,bigrammes=None, stop_w
     if stop_words is None:
         stop_words = charger_stopWord("data/stopwords.txt")
     if textes_docs is None:
-        textes_docs = charger_textes_docs(fichiers)
+        textes_docs = charger_textes_docs(data_tfidf)
     
 
     classes = recherche_et_classement(
