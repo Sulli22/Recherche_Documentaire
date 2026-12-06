@@ -204,7 +204,7 @@ def evaluer_morceau(morceau, morceaux_guillemets, positions, nom_doc, donnees, s
     if not cible:
         return []
  
-    # MODIFIÉ : une phrase est maintenant représentée par UN jeton "__phraseN__"
+    
     if len(cible) == 1 and cible[0] in morceaux_guillemets:
         docs = set(traitement_guillemet(morceaux_guillemets[cible[0]], positions, nom_doc, donnees))
     else:
@@ -242,9 +242,6 @@ def lecture_requete(requetes, nom_doc=None):
     for id_requete, contenu in requetes.items():
         contenu, _ = corriger_texte_requete(contenu, stop_words, vocab=vocab)
  
-        # MODIFIÉ : chaque phrase "..." est remplacée par UN jeton avant la découpe.
-        # Les and/or/not situés à l'intérieur d'une phrase ne peuvent donc plus être
-        # pris pour des opérateurs. La phrase est mémorisée dans morceaux_guillemets.
         morceaux_guillemets = {}
         for n, phrase in enumerate(re.findall(r'"([^"]*)"', contenu)):
             morceaux_guillemets[f"__phrase{n}__"] = phrase.split()
@@ -270,9 +267,7 @@ def lecture_requete(requetes, nom_doc=None):
             if re.search(r"\\\d", element):
                 positions["backslash_chiffre"].append(index)
  
-        # SUPPRIMÉ : l'ancien bloc "if pos_guillemets: ..." (devenu inutile,
-        # il n'y a plus aucun guillemet dans `mots`).
- 
+       
         list_mot_etoile_avec_position = []
         for index, element in enumerate(mots):
             if "*" in element and re.search(r"[A-Za-z0-9]", element):
