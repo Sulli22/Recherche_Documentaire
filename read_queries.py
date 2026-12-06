@@ -111,16 +111,22 @@ def charger_donnees_position(fichiers):
         for doc in contenu.find_all("doc"):
           docno = doc.find("docno").get_text(strip=True)
     
-          texte = doc.find("text").get_text()
-
-          texte = word_tokenize(texte)
+          textes = doc.find_all("text")
           positions_par_terme = {}
-          for pos, mot in enumerate(texte):
+          nb_mots_texte_prec = 0
+          for i in range(0, len(textes)):
+            texte = textes[i].get_text()
+            texte = word_tokenize(texte)
+             
+            for pos, mot in enumerate(texte):
               mot_clean = mot.lower()
-            
+              
               terme = stemmer.stem(mot_clean)
-
-              positions_par_terme.setdefault(terme, []).append(pos)
+              # Le i*50 est choisit simplement pour avoir un assez grand écart entre les termes des textes
+              # Permet de ne pas avoir des termes dans des textes différents vu comme étant proches
+              positions_par_terme.setdefault(terme, []).append(pos+nb_mots_texte_prec+i*50)
+            # Permet d'éviter d'avoir des termes de différents textes d'un document à la même position
+            nb_mots_texte_prec += len(texte)
 
           donnees[docno] = positions_par_terme
           
