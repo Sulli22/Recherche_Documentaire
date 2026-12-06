@@ -1,5 +1,3 @@
-
-
 from read_queries import (
     charger_donnees,
     charger_donnees_position,
@@ -19,3 +17,4 @@ fichiers = ["data/AP/AP891216/AP891216"]
 requetes = {"1": "* AND gover* OR polic*AND*ment"}
 
 print(lecture_requete(requetes, fichiers))
+

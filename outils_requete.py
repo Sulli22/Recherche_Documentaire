@@ -1,36 +1,40 @@
-from bs4 import BeautifulSoup
-
-from read_queries import charger_donnees, charger_stopWord, cosine_score, tfidf_requete
+from read_queries import charger_donnees,charger_donnees_position, charger_stopWord, cosine_score, tfidf_requete, dict_idf
 from requete import lecture_requete, preparer_requete_tfidf
 
 
-def charger_textes_docs(fichiers):
+def charger_textes_docs(donnnees):
     textes = {}
-    for fichier in fichiers:
-        with open(fichier, "r", encoding="utf-8") as f:
-            soup = BeautifulSoup(f.read(), "html.parser")
-            for doc in soup.find_all("doc"):
-                docno = doc.find("docno").get_text(strip=True)
-                texte = doc.find("text").get_text(" ", strip=True)
-                textes[docno] = texte
+    for docno in donnnees.keys():
+        liste_textes = donnnees[docno]["textes"]
+        chaine_textes = "{"
+        for i in range(0, len(liste_textes)):
+            chaine_textes += f"\n Texte {i+1} : {liste_textes[i]}"
+
+        
+        textes[docno] = chaine_textes
+
     return textes
 
 
-def recherche_et_classement(requetes, fichiers, data_tfidf=None, stop_words=None):
-    if data_tfidf is None:
-        data_tfidf = charger_donnees(fichiers)
+def recherche_et_classement(requetes, fichiers, bigrammes=None, donnees=None, stop_words=None, donnees_position=None, idf_donnees=None):
+    if donnees is None or bigrammes is None:
+        donnees, bigrammes = charger_donnees(fichiers)
     if stop_words is None:
-        stop_words = charger_stopWord("data/stopwords.txt")
+        stop_words = charger_stopWord("donnees/stopwords.txt")
+    if donnees_position is None:
+        donnees_position = charger_donnees_position(fichiers)
+    if idf_donnees is None:
+        idf_donnees = dict_idf(donnees)
 
     # 1. Filtrage booléen / positionnel / tolérant
-    docs_par_requete = lecture_requete(requetes, fichiers)
+    docs_par_requete, requetes_expansees = lecture_requete(requetes, bigrammes, fichiers, donnees_globales=donnees_position, stop_words=stop_words)
 
     # 2. Classement par score cosinus sur les documents filtrés
     resultats_classes = {}
     for req_id, docs in docs_par_requete.items():
-        req_fdist = preparer_requete_tfidf(requetes[req_id], stop_words)
-        vec_req = tfidf_requete(req_fdist, data_tfidf)
-        scores = cosine_score(vec_req, data_tfidf)
+        req_fdist = preparer_requete_tfidf(requetes_expansees[req_id], stop_words)
+        vec_req = tfidf_requete(req_fdist, donnees)
+        scores = cosine_score(vec_req, donnees, docs_cibles=docs, idf_donnees=idf_donnees)
 
         classes = [(doc, scores.get(doc, 0.0)) for doc in docs]
         classes.sort(key=lambda item: item[1], reverse=True)
@@ -39,20 +43,27 @@ def recherche_et_classement(requetes, fichiers, data_tfidf=None, stop_words=None
     return resultats_classes
 
 
-def top_3_textes(requete_texte, fichiers, data_tfidf=None, stop_words=None, textes_docs=None):
-    if data_tfidf is None:
-        data_tfidf = charger_donnees(fichiers)
+def top_3_textes(requete_texte, fichiers, donnees=None,bigrammes=None, stop_words=None, textes_docs=None, donnees_position=None, idf_donnees=None):
+    if donnees is None or bigrammes is None:
+        donnees, bigrammes = charger_donnees(fichiers)
     if stop_words is None:
         stop_words = charger_stopWord("data/stopwords.txt")
     if textes_docs is None:
-        textes_docs = charger_textes_docs(fichiers)
+        textes_docs = charger_textes_docs(donnees)
+    if donnees_position is None:
+        donnees_position = charger_donnees_position(fichiers)
+    if idf_donnees is None:
+        idf_donnees = dict_idf(donnees)
+    
 
     classes = recherche_et_classement(
-        {"q": requete_texte},
+        {"q": requete_texte},   
         fichiers,
-        data_tfidf=data_tfidf,
+        bigrammes=bigrammes,
+        donnees=donnees,
         stop_words=stop_words,
-    )["q"]
+        donnees_position=donnees_position,
+)["q"]
 
     return [
         {

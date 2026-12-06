@@ -9,10 +9,9 @@ from lexique import LEXIQUE_BRUT
 
 def n_grams(mot: str, n: int = 3, bornes: bool = True):
   texte = f"${mot.lower()}$" if bornes else mot.lower()
-  grams = []
+  grams = set()
   for gram in ngrams(texte, n):
-    if gram not in grams:
-      grams.append(gram)
+    grams.add(gram)
   return grams
 
 
