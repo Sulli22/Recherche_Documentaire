@@ -282,11 +282,14 @@ def expanser_requete(contenu, bigrammes_docs):
     return nouveaux_mots
               
 
-def lecture_requete(requetes,bigrammes_docs,nom_doc=None):
+def lecture_requete(requetes,bigrammes_docs,nom_doc=None, donnees_globales=None, stop_words=None):
+    if donnees_globales is None:
+        donnees_globales = charger_donnees_position(nom_doc) if nom_doc is not None else {}
+    if stop_words is None:
+        stop_words = charger_stopWord("data/stopwords.txt")
     doc_rep = {}
     requetes_expansees = {}
-    donnees_globales = charger_donnees_position(nom_doc) if nom_doc is not None else {}
-    stop_words = charger_stopWord("data/stopwords.txt")
+  
 
     for id_requete, contenu in requetes.items():
         contenu, _ = corriger_texte_requete(contenu, stop_words)
