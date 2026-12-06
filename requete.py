@@ -344,30 +344,12 @@ def lecture_requete(requetes, bigrammes_docs, nom_doc=None, donnees_globales=Non
             if re.search(r"\\\d", element):
                 positions["backslash_chiffre"].append(index)
 
-        pos_guillemets = positions['"']
-        morceaux_guillemets = []
-
-        if pos_guillemets:
-            for i in range(0, len(pos_guillemets) - 1, 2):
-                debut = pos_guillemets[i]
-                fin = pos_guillemets[i + 1]
-
-                for cle in ("or", "and", "not", "*", "backslash_chiffre"):
-                    positions[cle] = [k for k in positions[cle] if not (debut < k < fin)]
-
-                if debut < fin:
-                    morceaux_guillemets.append(mots[debut + 1 : fin])
-
-            mots = [el for idx, el in enumerate(mots) if idx not in pos_guillemets]
-            positions["or"] = [idx for idx, el in enumerate(mots) if el.lower() == "or"]
-            positions["and"] = [idx for idx, el in enumerate(mots) if el.lower() == "and"]
-            positions["not"] = [idx for idx, el in enumerate(mots) if el.lower() == "not"]
-            positions["*"] = [
-                idx for idx, el in enumerate(mots) if "*" in el and re.search(r"[A-Za-z0-9]", el)
-            ]
-            positions["backslash_chiffre"] = [
-                idx for idx, el in enumerate(mots) if re.search(r"\\\d", el)
-            ]
+        texte = " ".join(mots)
+        morceaux_guillemets = {}
+        for n, phrase in enumerate(re.findall(r'"([^"]*)"', texte)):
+            morceaux_guillemets[f"__phrase{n}__"] = phrase.split()
+            texte = texte.replace(f'"{phrase}"', f" __phrase{n}__ ", 1)
+        mots = texte.replace('"', " ").split()
 
         resultat_requete = []
         for morceau_or in decouper_par_mot(mots, positions["or"]):
