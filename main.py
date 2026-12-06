@@ -1,20 +1,10 @@
-from read_queries import (
-    charger_donnees,
-    charger_donnees_position,
-    charger_requete,
-    charger_stopWord,
-)
-from outils_requete import top_3_textes
-from requete import lecture_requete
+from outils_requete import recherche_et_classement, top_3_textes
+from read_queries import charger_donnees, charger_stopWord, charger_donnees_position
+from requete import corriger_texte_requete, joker, lecture_requete
+import os
 
-fichiers = ["data/AP/AP891216/AP891216"]
-top3 = top_3_textes("goverment AND officals", fichiers)
+chemin = "data/AP"
 
-for item in top3:
-    print(f"{item['docno']} ({item['score']:.4f}) : {item['texte'][:200]}...")
+contenu = os.listdir(chemin)
 
-fichiers = ["data/AP/AP891216/AP891216"]
-requetes = {"1": "* AND gover* OR polic*AND*ment"}
-
-print(lecture_requete(requetes, fichiers))
-
+print(contenu)
