@@ -64,19 +64,19 @@ def corriger_texte_requete(contenu, stop_words=None, vocab=None):
  
     return " ".join(mots_corriges), corrections
  
- 
 def proximite_position(a, b, ecart, nom_doc, donnees=None):
+
     stemmer = PorterStemmer()
     if donnees is None:
-        donnees, _ = charger_donnees_position(nom_doc)
+        donnees = charger_donnees_position(nom_doc)
     mots = [stemmer.stem(a.lower()), stemmer.stem(b.lower())]
- 
+
     index_mots = [positional_index(mot, donnees)["docs"] for mot in mots]
- 
+
     docs_communs = list(index_mots[0].keys())
     for postings in index_mots[1:]:
         docs_communs = [doc for doc in docs_communs if doc in postings]
- 
+
     resultats = []
     for docno in docs_communs:
         positions_premier_mot = index_mots[0][docno]
@@ -84,13 +84,13 @@ def proximite_position(a, b, ecart, nom_doc, donnees=None):
         for pos_debut in positions_premier_mot:
             tr = False
             for i in range(0, ecart + 1):
-                if (pos_debut + i) in positions_deuxieme_mot or (pos_debut - i) in positions_deuxieme_mot:
+                if (pos_debut + i) in positions_deuxieme_mot:
                     tr = True
                     break
             if tr:
                 resultats.append(docno)
                 break
- 
+
     return resultats
  
  
@@ -221,15 +221,24 @@ def evaluer_morceau(morceau, morceaux_guillemets, positions, nom_doc, donnees, s
  
  
 def traitement_requete(requete, positions, nom_doc=None, donnees=None, stop_words=None):
-    for idx, el in enumerate(requete):
-        match = re.search(r"\\(\d+)", el)
-        if match and idx > 0 and idx + 1 < len(requete):
-            a = requete[idx - 1]
-            b = requete[idx + 1]
-            ecart = int(match.group(1))
-            return proximite_position(a, b, ecart, nom_doc, donnees)
- 
-    return recherche_mots_simples(requete, nom_doc, donnees, stop_words)
+  docs = set()
+  i = 0
+  while i + 2 < len(requete):
+    match = re.search(r"\\(\d+)", requete[i + 1])
+    if match:
+      docs.update(
+          proximite_position(
+              requete[i], requete[i + 2], int(match.group(1)), nom_doc, donnees
+          )
+      )
+      requete = requete[:i] + requete[i + 3 :]
+    else:
+      i += 1
+
+  if requete:
+    docs.update(recherche_mots_simples(requete, nom_doc, donnees, stop_words))
+
+  return list(docs)
  
  
 def traitement_guillemet(requete, positions, nom_doc=None, donnees=None):
