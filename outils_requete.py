@@ -1,4 +1,5 @@
-from read_queries import charger_donnees,charger_donnees_position, charger_stopWord, cosine_score, tfidf_requete, dict_idf
+from chargements import charger_donnees,charger_donnees_position, charger_stopWord
+from modele_vectoriel import cosine_score, tfidf_requete, dict_idf
 from requete import lecture_requete, preparer_requete_tfidf
 
 
@@ -10,7 +11,6 @@ def charger_textes_docs(donnnees):
         for i in range(0, len(liste_textes)):
             chaine_textes += f"\n Texte {i+1} : {liste_textes[i]}"
 
-        
         textes[docno] = chaine_textes
 
     return textes
@@ -20,7 +20,7 @@ def recherche_et_classement(requetes, fichiers, bigrammes=None, donnees=None, st
     if donnees is None or bigrammes is None:
         donnees, bigrammes = charger_donnees(fichiers)
     if stop_words is None:
-        stop_words = charger_stopWord("donnees/stopwords.txt")
+        stop_words = charger_stopWord("data/stopwords.txt")
     if donnees_position is None:
         donnees_position = charger_donnees_position(fichiers)
     if idf_donnees is None:
@@ -43,7 +43,7 @@ def recherche_et_classement(requetes, fichiers, bigrammes=None, donnees=None, st
     return resultats_classes
 
 
-def top_3_textes(requete_texte, fichiers, donnees=None,bigrammes=None, stop_words=None, textes_docs=None, donnees_position=None, idf_donnees=None):
+def top_3_documents(requete_texte, fichiers, donnees=None,bigrammes=None, stop_words=None, textes_docs=None, donnees_position=None, idf_donnees=None):
     if donnees is None or bigrammes is None:
         donnees, bigrammes = charger_donnees(fichiers)
     if stop_words is None:

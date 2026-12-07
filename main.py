@@ -1,6 +1,6 @@
 
 import os
-from read_queries import charger_donnees, charger_donnees_position, charger_stopWord
+from chargements import charger_donnees, charger_donnees_position, charger_stopWord
 from requete import lecture_requete
 from outils_requete import top_3_textes
 

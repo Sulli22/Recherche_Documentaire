@@ -15,21 +15,24 @@
             }
         </style>
     </head>
+
+    <body>
+        <h1>Recherche documentaire</h1>
+        
+        <form  action="/" method="GET">
+            <input type="text" name="q" value="{{ requete }}"/>
+            <button type="submit">Rechercher</button>
+        </form>
+        <ul id="resultat">
+        {% if resultat %}
+            {% for doc in resultat %}
+                <li>{{ doc.docno }}</li>
+            {% endfor %}
+        {% else %}
+            {% if requete %}
+                <p>Aucun résultat obtenu pour "{{ requete }}"</p>
+            {% endif %}
+        {% endif %}
+        </ul>
+    </body>
 </html>
-<body>
-    <h1>Recherche documentaire</h1>
-    
-    <form  action="/" method="GET">
-        <input type="text" name="q" id="{{ requete }}, value= "{{ requete }}""/>
-        <button type="submit">Rechercher</button>
-    </form>
-    <ul id="resultat">
-    {% if resultat %}
-        {% for doc in resultat %}
-            <li>{{ doc.docno }} ({{ doc.score }})</li>
-        {% endfor %}
-    {% else %}
-        <p>Aucun résultat obtenu pour "{{ requete }}"</p>
-    {% endif %}
-    </ul>
-</body>
