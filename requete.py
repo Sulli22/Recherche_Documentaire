@@ -2,6 +2,7 @@ import re
 import string
 from nltk.probability import FreqDist
 from nltk.stem import PorterStemmer
+from nltk.util import ngrams
 from lexique import vocabulaire_corpus
 from positional_index import positional_index
 from read_queries import charger_donnees_position, charger_stopWord
@@ -249,10 +250,8 @@ def joker(element, bigrammes_docs):
             bigrammes = []
 
             def ajout_bigrammes(morceau_str):
-                for i in range(0, len(morceau_str) - 1):
-                    bigramme = morceau_str[i : i + 2]
-                    if bigramme not in bigrammes:
-                        bigrammes.append(bigramme)
+                for bigramme in ngrams(morceau_str, 2):
+                    bigrammes.append(bigramme)
 
             if len(morceau_split) == 1:
                 if morceau[0] == "*" and morceau[-1] != "*":

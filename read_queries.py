@@ -3,6 +3,7 @@ from nltk.stem import PorterStemmer
 from nltk.probability import FreqDist
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
+from nltk.util import ngrams
 from bs4 import BeautifulSoup
 import string
 import math 
@@ -88,10 +89,8 @@ def charger_donnees(fichiers):
               if terme.lower() not in stopW:
                 terme = stemmer.stem(mot)
                 fdist[terme] += 1
-                motAux = "$"+mot_clean+"$"
-                if len(motAux)>=2:
-                  for i in range(len(motAux)-1):
-                    bigramme = motAux[i:i+2]
+               
+                for bigramme in ngrams(mot_clean, 2, pad_right=True, pad_left=True, left_pad_symbol="$", right_pad_symbol="$"):
                     if (bigramme not in motsKgram.keys()):
                       motsKgram[bigramme] = set()
                     motsKgram[bigramme].add(mot_clean)
