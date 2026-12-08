@@ -249,38 +249,38 @@ def joker(element, bigrammes_docs):
         return []
 
     # Permet de récupérer uniquement le mot avec l'étoile
-    morceaux_etoile = re.findall(r"[A-Za-z0-9_-]*\*[A-Za-z0-9*_-]*", element.lower())
+    m_star = re.findall(r"[A-Za-z0-9_-]*\*[A-Za-z0-9*_-]*", element.lower())
     mots_trouves = []
-    for morceau in morceaux_etoile:
+    for morceau in m_star:
         if "*" in morceau and re.search(r"[a-z0-9]", morceau):
-            morceau_sans_etoile = morceau.replace("*", " ").strip()
-            morceau_split = morceau_sans_etoile.split()
-            morceau_aux = morceau_sans_etoile
+            m_not_star = morceau.replace("*", " ").strip()
+            m_split = m_not_star.split()
+            m_aux = m_not_star
             bigrammes = []
 
             def ajout_bigrammes(morceau_str):
                 for bigramme in ngrams(morceau_str, 2):
                     bigrammes.append(bigramme)
 
-            if len(morceau_split) == 1:
+            if len(m_split) == 1:
                 if morceau[0] == "*" and morceau[-1] != "*":
-                    morceau_aux = morceau_aux + "$"
+                    m_aux = m_aux + "$"
                 elif morceau[0] != "*" and morceau[-1] == "*":
-                    morceau_aux = "$" + morceau_aux
+                    m_aux = "$" + m_aux
 
-                ajout_bigrammes(morceau_aux)
+                ajout_bigrammes(m_aux)
             else:
-                morceau_aux = "$" + morceau_split[0]
-                ajout_bigrammes(morceau_aux)
+                m_aux = "$" + m_split[0]
+                ajout_bigrammes(m_aux)
                 if morceau[-1] != "*":
-                    morceau_aux = morceau_split[-1] + "$"
+                    m_aux = m_split[-1] + "$"
                 else:
-                    morceau_aux = morceau_split[-1]
-                ajout_bigrammes(morceau_aux)
+                    m_aux = m_split[-1]
+                ajout_bigrammes(m_aux)
 
-            for i in range(1, len(morceau_split) - 1):
-                morceau_aux = morceau_split[i]
-                ajout_bigrammes(morceau_aux)
+            for i in range(1, len(m_split) - 1):
+                m_aux = m_split[i]
+                ajout_bigrammes(m_aux)
 
             mots_valide = []
             if len(bigrammes) >= 1:
