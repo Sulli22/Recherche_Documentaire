@@ -53,23 +53,23 @@ def cosine_score(tfidfRequete, donnees, docs_cibles=None,idf_donnees=None):
   scores = {doc:0 for doc in cibles}
 
   
-  qNorme = sum([poids**2 for mot,poids in tfidfRequete.items()])
-  qNorme = math.sqrt(qNorme)
+  r_norme = sum([poids**2 for mot,poids in tfidfRequete.items()])
+  r_norme = math.sqrt(r_norme)
 
   for doc in cibles:
     texteDoc = donnees[doc]["mots"]
     produitScalaire = 0
-    for mot, poidsQ in tfidfRequete.items():
+    for mot, poidsR in tfidfRequete.items():
       if mot in texteDoc:
           poidsD = tfidf(mot, texteDoc, donnees, idf_donnees=idf_donnees, stemmer=stemmer)
-          produitScalaire += poidsQ * poidsD
+          produitScalaire += poidsR * poidsD
 
       
     
-    dNorme = sum([tfidf(mot, texteDoc, donnees, idf_donnees=idf_donnees, stemmer=stemmer)**2 for mot in texteDoc])
-    dNorme = math.sqrt(dNorme)
+    d_norme = sum([tfidf(mot, texteDoc, donnees, idf_donnees=idf_donnees, stemmer=stemmer)**2 for mot in texteDoc])
+    d_norme = math.sqrt(d_norme)
 
-    if (qNorme>0 and dNorme>0):
-      scores[doc] = produitScalaire/(qNorme*dNorme)
+    if (r_norme>0 and d_norme>0):
+      scores[doc] = produitScalaire/(r_norme*d_norme)
 
   return scores
