@@ -65,6 +65,7 @@ def charger_stemp(nom_fichier):
 def charger_donnees(fichiers):
   stemmer = PorterStemmer()
   donnees = {}
+  donnees_position = {}
   motsKgram = {}
   stopW = charger_stopWord("data/stopwords.txt")
   stopW = [stemmer.stem(word) for word in stopW]
@@ -77,57 +78,27 @@ def charger_donnees(fichiers):
           liste_textes = []
           textes = doc.find_all("text")
           fdist = FreqDist()
-          for texte in textes:
+          positions_terme = {}
+          nb_mots_texte_prec = 0
+          for i,texte in enumerate(textes):
             val_texte = texte.get_text()
             liste_textes.append(val_texte)
             val_texte = word_tokenize(val_texte)
             
-            for mot in val_texte:
-              mot = mot.lower()
+            for pos,mot in enumerate(val_texte):
               mot_clean = mot.lower()
               terme = stemmer.stem(mot)
-              if terme.lower() not in stopW:
+
+              positions_terme.setdefault(terme, []).append(pos+nb_mots_texte_prec+i*50)
+              if terme not in stopW:
         
                 fdist[terme] += 1
-               
-                for bigramme in ngrams(mot_clean, 2, pad_right=True, pad_left=True, left_pad_symbol="$", right_pad_symbol="$"):
-                    if (bigramme not in motsKgram.keys()):
-                      motsKgram[bigramme] = set()
-                    motsKgram[bigramme].add(mot_clean)
-          donnees[docno] = {"mots":fdist, "textes":liste_textes}
-
-  return donnees, motsKgram
-
-
-def charger_donnees_position(fichiers):
-  stemmer = PorterStemmer()
-  donnees = {}
-
-  for fichier in fichiers:
-     with open(fichier, 'r') as f:
-        contenu = BeautifulSoup(f.read(), "html.parser")
-    
-        for doc in contenu.find_all("doc"):
-          docno = doc.find("docno").get_text(strip=True)
-    
-          textes = doc.find_all("text")
-          positions_par_terme = {}
-          nb_mots_texte_prec = 0
-          for i in range(0, len(textes)):
-            texte = textes[i].get_text()
-            texte = word_tokenize(texte)
-             
-            for pos, mot in enumerate(texte):
-              mot_clean = mot.lower()
-              
-              terme = stemmer.stem(mot_clean)
-              # Le i*50 est choisit simplement pour avoir un assez grand écart entre les termes des textes
-              # Permet de ne pas avoir des termes dans des textes différents vu comme étant proches
-              positions_par_terme.setdefault(terme, []).append(pos+nb_mots_texte_prec+i*50)
-            # Permet d'éviter d'avoir des termes de différents textes d'un document à la même position
-            nb_mots_texte_prec += len(texte)
-
-          donnees[docno] = positions_par_terme
           
+                for bigramme in ngrams(mot_clean, 2, pad_right=True, pad_left=True, left_pad_symbol="$", right_pad_symbol="$"):
+                    motsKgram.setdefault(bigramme, set()).add(mot_clean)
+            nb_mots_texte_prec += len(val_texte)
+                  
+          donnees[docno] = {"mots":fdist, "textes":liste_textes}
+          donnees_position[docno] = positions_terme
 
-  return donnees
+  return donnees, motsKgram, donnees_position

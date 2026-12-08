@@ -1,6 +1,6 @@
 
 import os
-from chargements import charger_donnees, charger_donnees_position, charger_stopWord
+from chargements import charger_donnees, charger_stopWord
 from requete import lecture_requete
 from outils_requete import top_3_textes
 
@@ -14,8 +14,7 @@ def trouver_fichier_ap():
 
 def main():
     fichiers = trouver_fichier_ap()
-    donnees, mots_kgram = charger_donnees(fichiers)
-    donnees_pos = charger_donnees_position(fichiers)
+    donnees, mots_kgram, donnees_pos = charger_donnees(fichiers)
     stop_words = charger_stopWord("data/stopwords.txt")
 
     requetes_test = {

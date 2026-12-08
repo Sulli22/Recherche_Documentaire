@@ -5,7 +5,7 @@ from nltk.stem import PorterStemmer
 from nltk.util import ngrams
 from lexique import vocabulaire_corpus
 from positional_index import positional_index
-from chargements import charger_donnees_position, charger_stopWord
+from chargements import charger_donnees, charger_stopWord
 from tolerance import corriger_mot
  
 OPERATEURS = {"and", "or", "not"}
@@ -68,7 +68,7 @@ def proximite_position(a, b, ecart, nom_doc, donnees=None):
 
     stemmer = PorterStemmer()
     if donnees is None:
-        donnees = charger_donnees_position(nom_doc)
+        _,_,donnees = charger_donnees(nom_doc)
     mots = [stemmer.stem(a.lower()), stemmer.stem(b.lower())]
 
     index_mots = [positional_index(mot, donnees)["docs"] for mot in mots]
@@ -99,7 +99,7 @@ def phrase_position(phrase, nom_doc, donnees=None):
         return []
  
     if donnees is None:
-        donnees = charger_donnees_position(nom_doc)
+        _,_,donnees = charger_donnees(nom_doc)
  
     stemmer = PorterStemmer()
     mots = [stemmer.stem(j.lower()) for j in phrase]
@@ -132,7 +132,7 @@ def recherche_mots_simples(mots_liste, nom_doc, donnees=None, stop_words=None):
         return []
  
     if donnees is None:
-        donnees = charger_donnees_position(nom_doc)
+        _,_,donnees = charger_donnees(nom_doc)
  
     stemmer = PorterStemmer()
     mots_utiles = []
@@ -319,7 +319,7 @@ def expanser_requete(contenu, bigrammes_docs):
 
 def lecture_requete(requetes, bigrammes_docs, nom_doc=None, donnees_globales=None, stop_words=None):
     if donnees_globales is None:
-        donnees_globales = charger_donnees_position(nom_doc) if nom_doc is not None else (None, None)
+        _,_,donnees_globales = charger_donnees(nom_doc) if nom_doc is not None else None
     if stop_words is None:
         stop_words = charger_stopWord("data/stopwords.txt")
 

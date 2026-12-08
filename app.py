@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request
 from outils_requete import top_3_documents, charger_textes_docs
-from chargements import charger_donnees,charger_donnees_position, charger_stopWord
+from chargements import charger_donnees,charger_stopWord
 from modele_vectoriel import dict_idf
 import os
 app = Flask(__name__)
@@ -10,8 +10,7 @@ fichiers = os.listdir(chemin)
 
 fichiers = [chemin+fichier for fichier in fichiers]
 
-donnees, bigrammes = charger_donnees(fichiers)  
-donnees_position = charger_donnees_position(fichiers)
+donnees, bigrammes, donnees_position = charger_donnees(fichiers)  
 textes_doc = charger_textes_docs(donnees)
 stopWords = charger_stopWord("data/stopwords.txt")
 idf_donnees = dict_idf(donnees)
