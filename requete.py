@@ -185,9 +185,9 @@ def evaluer_blocs(blocs_or):
             continue
  
         if isinstance(bloc[0], list):
-            ensembles_and = [set(sous_liste) for sous_liste in bloc if sous_liste]
-            if len(ensembles_and) == len(bloc):
-                docs_bloc = set.intersection(*ensembles_and)
+            ens_and = [set(sous_liste) for sous_liste in bloc if sous_liste]
+            if len(ens_and) == len(bloc):
+                docs_bloc = set.intersection(*ens_and)
             else:
                 docs_bloc = set()
         else:
