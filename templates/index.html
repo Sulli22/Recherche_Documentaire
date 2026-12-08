@@ -10,9 +10,9 @@
             }
             
             ul {
-                list-style: none;
-                padding: 0;
+                
             }
+
         </style>
     </head>
 
@@ -26,7 +26,7 @@
         <ul id="resultat">
         {% if resultat %}
             {% for doc in resultat %}
-                <li>{{ doc.docno }}</li>
+                <li class="document"><b>{{ doc.docno }}</b>  : {{ doc.texte }} </li>
             {% endfor %}
         {% else %}
             {% if requete %}
