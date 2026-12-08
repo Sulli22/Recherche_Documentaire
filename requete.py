@@ -27,14 +27,15 @@ def preparer_requete_tfidf(requete_texte, stop_words):
     return fdist
  
  
-def corriger_texte_requete(contenu, stop_words=None, vocab=None):
+def requete_txtCorrige(contenu, stop_words=None, vocab=None):
     contenu = contenu.replace('"', ' " ')
     stemmer = PorterStemmer()
-    mots_corriges = []
+    corrige_word = []
     corrections = {}
  
     for mot in contenu.split():
         nu = mot.strip(string.punctuation)
+        
         nu_low = nu.lower()
  
         if (
@@ -43,16 +44,16 @@ def corriger_texte_requete(contenu, stop_words=None, vocab=None):
             or len(nu_low) <= 2
             or not nu_low.isalpha()
         ):
-            mots_corriges.append(mot)
+            corrige_word.append(mot)
             continue
  
         if stop_words and nu_low in stop_words:
-            mots_corriges.append(mot)
+            corrige_word.append(mot)
             continue
  
         mot_stem = stemmer.stem(nu_low)
         if vocab and (nu_low in vocab or mot_stem in vocab):
-            mots_corriges.append(mot)
+            corrige_word.append(mot)
             continue
  
         corrige = corriger_mot(nu_low)
@@ -60,9 +61,9 @@ def corriger_texte_requete(contenu, stop_words=None, vocab=None):
             corrections[nu] = corrige
             mot = mot.replace(nu, corrige)
  
-        mots_corriges.append(mot)
+        corrige_word.append(mot)
  
-    return " ".join(mots_corriges), corrections
+    return " ".join(corrige_word), corrections
  
 def proximite_position(a, b, ecart, nom_doc, donnees=None):
 
@@ -71,27 +72,28 @@ def proximite_position(a, b, ecart, nom_doc, donnees=None):
         _,_,donnees = charger_donnees(nom_doc)
     mots = [stemmer.stem(a.lower()), stemmer.stem(b.lower())]
 
-    index_mots = [positional_index(mot, donnees)["docs"] for mot in mots]
+    motIndex = [positional_index(mot, donnees)["docs"] for mot in mots]
 
-    docs_communs = list(index_mots[0].keys())
-    for postings in index_mots[1:]:
-        docs_communs = [doc for doc in docs_communs if doc in postings]
+    com_docs= list(motIndex[0].keys())
+    for postings in motIndex[1:]:
+        com_docs = [doc for doc in com_docs if doc in postings]
 
-    resultats = []
-    for docno in docs_communs:
-        positions_premier_mot = index_mots[0][docno]
-        positions_deuxieme_mot = index_mots[1][docno]
-        for pos_debut in positions_premier_mot:
+    result = []
+    for docno in com_docs:
+        prem_pos = motIndex[0][docno]
+        deu_pos = motIndex[1][docno]
+        
+        for pos_debut in prem_pos:
             tr = False
             for i in range(0, ecart + 1):
-                if (pos_debut + i) in positions_deuxieme_mot:
+                if (pos_debut + i) in deu_pos:
                     tr = True
                     break
             if tr:
-                resultats.append(docno)
+                result.append(docno)
                 break
 
-    return resultats
+    return result
  
  
 def phrase_position(phrase, nom_doc, donnees=None):
@@ -104,27 +106,27 @@ def phrase_position(phrase, nom_doc, donnees=None):
     stemmer = PorterStemmer()
     mots = [stemmer.stem(j.lower()) for j in phrase]
  
-    index_mots = [positional_index(mot, donnees)["docs"] for mot in mots]
+    motIndex = [positional_index(mot, donnees)["docs"] for mot in mots]
  
-    docs_communs = list(index_mots[0].keys())
-    for postings in index_mots[1:]:
-        docs_communs = [doc for doc in docs_communs if doc in postings]
+    com_docs = list(motIndex[0].keys())
+    for postings in motIndex[1:]:
+        com_docs = [doc for doc in com_docs if doc in postings]
  
-    resultats = []
-    for docno in docs_communs:
-        positions_premier_mot = index_mots[0][docno]
-        for pos_debut in positions_premier_mot:
-            trouve = True
+    result = []
+    for docno in com_docs:
+        prem_pos = motIndex[0][docno]
+        for pos_debut in prem_pos:
+            tr = True
             for offset in range(1, len(mots)):
-                positions_mot_suivant = index_mots[offset][docno]
-                if (pos_debut + offset) not in positions_mot_suivant:
-                    trouve = False
+                suiv_pos = motIndex[offset][docno]
+                if (pos_debut + offset) not in suiv_pos:
+                    tr = False
                     break
-            if trouve:
-                resultats.append(docno)
+            if tr:
+                result.append(docno)
                 break
  
-    return resultats
+    return result
  
  
 def recherche_mots_simples(mots_liste, nom_doc, donnees=None, stop_words=None):
@@ -158,15 +160,16 @@ def recherche_mots_simples(mots_liste, nom_doc, donnees=None, stop_words=None):
     return list(set.union(*ens_docs))
  
  
-def decouper_par_mot(mots, positions_sep):
+def decouper_par_mot(mots, sep_pos):
     morceaux = []
     aux = 0
     fin = len(mots)
  
-    if positions_sep:
-        for i in positions_sep:
+    if sep_pos:
+        for i in sep_pos:
             if aux < i:
                 morceaux.append(mots[aux:i])
+            
             aux = i + 1
  
         if aux < fin:
@@ -177,7 +180,7 @@ def decouper_par_mot(mots, positions_sep):
     return morceaux
  
  
-def evaluer_blocs(blocs_or):
+def eval_blocs(blocs_or):
     docs_union = set()
  
     for bloc in blocs_or:
@@ -198,22 +201,24 @@ def evaluer_blocs(blocs_or):
     return list(docs_union)
  
  
-def evaluer_morceau(morceau, morceaux_guillemets, positions, nom_doc, donnees, stop_words):
+def eval_morceau(morceau, m_guil, positions, nom_doc, donnees, stop_words):
     if not morceau:
         return []
  
     neg = morceau[0].lower() == "not"
+    
     cible = morceau[1:] if neg else morceau
     if not cible:
         return []
  
     
-    if len(cible) == 1 and cible[0] in morceaux_guillemets:
-        docs = set(traitement_guillemet(morceaux_guillemets[cible[0]], positions, nom_doc, donnees))
+    if len(cible) == 1 and cible[0] in m_guil:
+        docs = set(traitement_guillemet(m_guil[cible[0]], positions, nom_doc, donnees))
     else:
         docs = set(traitement_requete(cible, positions, nom_doc, donnees, stop_words))
  
     if neg and donnees is not None:
+        
         tous_les_docs = set(donnees.keys())
         return list(tous_les_docs - docs)
  
@@ -223,6 +228,7 @@ def evaluer_morceau(morceau, morceaux_guillemets, positions, nom_doc, donnees, s
 def traitement_requete(requete, positions, nom_doc=None, donnees=None, stop_words=None):
   docs = set()
   i = 0
+  
   while i + 2 < len(requete):
     match = re.search(r"\\(\d+)", requete[i + 1])
     if match:
@@ -232,12 +238,12 @@ def traitement_requete(requete, positions, nom_doc=None, donnees=None, stop_word
           )
       )
       requete = requete[:i] + requete[i + 3 :]
+    
     else:
       i += 1
-
   if requete:
     docs.update(recherche_mots_simples(requete, nom_doc, donnees, stop_words))
-
+  
   return list(docs)
  
  
@@ -250,7 +256,7 @@ def joker(element, bigrammes_docs):
 
     # Permet de récupérer uniquement le mot avec l'étoile
     m_star = re.findall(r"[A-Za-z0-9_-]*\*[A-Za-z0-9*_-]*", element.lower())
-    mots_trouves = []
+    mots_tr = []
     for morceau in m_star:
         if "*" in morceau and re.search(r"[a-z0-9]", morceau):
             m_not_star = morceau.replace("*", " ").strip()
@@ -282,28 +288,28 @@ def joker(element, bigrammes_docs):
                 m_aux = m_split[i]
                 ajout_bigrammes(m_aux)
 
-            mots_valide = []
+            mots_val = []
             if len(bigrammes) >= 1:
                 bigramme = bigrammes[0]
                 if bigramme in bigrammes_docs.keys():
-                    mots_valide = list(bigrammes_docs[bigrammes[0]])
+                    mots_val = list(bigrammes_docs[bigrammes[0]])
 
             for i in range(1, len(bigrammes)):
                 if bigrammes[i] in bigrammes_docs.keys():
-                    mots_valide = [mot for mot in mots_valide if mot in bigrammes_docs[bigrammes[i]]]
-                    if not mots_valide:
+                    mots_val = [mot for mot in mots_val if mot in bigrammes_docs[bigrammes[i]]]
+                    if not mots_val:
                         break
                 else:
-                    mots_valide = []
+                    mots_val = []
                     break
 
             regex = "^" + ".*".join(re.escape(m) for m in morceau.split("*")) + "$"
-            mots_valide = [mot for mot in mots_valide if re.match(regex, mot)]
-            for mot in mots_valide:
-                if mot not in mots_trouves:
-                    mots_trouves.append(mot)
+            mots_val = [mot for mot in mots_val if re.match(regex, mot)]
+            for mot in mots_val:
+                if mot not in mots_tr:
+                    mots_tr.append(mot)
 
-    return mots_trouves
+    return mots_tr
 
 
 def expanser_requete(contenu, bigrammes_docs):
@@ -318,8 +324,8 @@ def expanser_requete(contenu, bigrammes_docs):
 
 
 def lecture_requete(requetes, bigrammes_docs, nom_doc=None, donnees_globales=None, stop_words=None):
-    if donnees_globales is None:
-        _,_,donnees_globales = charger_donnees(nom_doc) if nom_doc is not None else None
+    if donnees_globales is None and nom_doc is not None:
+        _,_,donnees_globales = charger_donnees(nom_doc)
     if stop_words is None:
         stop_words = charger_stopWord("data/stopwords.txt")
 
@@ -327,20 +333,13 @@ def lecture_requete(requetes, bigrammes_docs, nom_doc=None, donnees_globales=Non
     doc_rep = {}
     requetes_expansees = {}
 
-    for id_requete, contenu in requetes.items():
-        contenu, _ = corriger_texte_requete(contenu, stop_words, vocab=vocab)
+    for id_rq, cont in requetes.items():
+        cont, _ = requete_txtCorrige(cont, stop_words, vocab=vocab)
 
-        mots = expanser_requete(contenu, bigrammes_docs)
-        requetes_expansees[id_requete] = " ".join(mots)
+        mots = expanser_requete(cont, bigrammes_docs)
+        requetes_expansees[id_rq] = " ".join(mots)
 
-        positions = {
-            "or": [],
-            "and": [],
-            "not": [],
-            '"': [],
-            "*": [],
-            "backslash_chiffre": [],
-        }
+        positions = {"or": [],"and": [], "not": [],'"': [],"*": [],"backslash_chiffre": [],}
 
         for index, element in enumerate(mots):
             elt = element.lower()
@@ -352,42 +351,24 @@ def lecture_requete(requetes, bigrammes_docs, nom_doc=None, donnees_globales=Non
             if re.search(r"\\\d", element):
                 positions["backslash_chiffre"].append(index)
 
-        texte = " ".join(mots)
+        text = " ".join(mots)
         m_g = {}
-        for n, phrase in enumerate(re.findall(r'"([^"]*)"', texte)):
+        for n, phrase in enumerate(re.findall(r'"([^"]*)"', text)):
             m_g[f"__phrase{n}__"] = phrase.split()
-            texte = texte.replace(f'"{phrase}"', f" __phrase{n}__ ", 1)
-        mots = texte.replace('"', " ").split()
+            text = text.replace(f'"{phrase}"', f" __phrase{n}__ ", 1)
+        mots = text.replace('"', " ").split()
 
-        resultat_requete = []
+        result_rq = []
         for m_or in decouper_par_mot(mots, positions["or"]):
-            pos_and_morceau = [idx for idx, el in enumerate(m_or) if el.lower() == "and"]
+            m_and_pos = [idx for idx, el in enumerate(m_or) if el.lower() == "and"]
 
-            if pos_and_morceau:
-                sous_blocs_and = [
-                    evaluer_morceau(
-                        m_and,
-                        m_g,
-                        positions,
-                        nom_doc,
-                        donnees_globales,
-                        stop_words,
-                    )
-                    for m_and in decouper_par_mot(m_or, pos_and_morceau)
-                ]
-                resultat_requete.append(sous_blocs_and)
+            if m_and_pos:
+                sous_blocs_and = [eval_morceau(m_and,m_g,positions,nom_doc,donnees_globales,stop_words,)for m_and in decouper_par_mot(m_or, m_and_pos)]
+                result_rq.append(sous_blocs_and)
+            
             else:
-                resultat_requete.append(
-                    evaluer_morceau(
-                        m_or,
-                        m_g,
-                        positions,
-                        nom_doc,
-                        donnees_globales,
-                        stop_words,
-                    )
-                )
+                result_rq.append(eval_morceau(m_or,m_g,positions,nom_doc,donnees_globales,stop_words,))
 
-        doc_rep[id_requete] = evaluer_blocs(resultat_requete)
+        doc_rep[id_rq] = eval_blocs(result_rq)
 
     return doc_rep, requetes_expansees

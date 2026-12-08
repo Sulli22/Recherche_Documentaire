@@ -24,21 +24,22 @@ def recherche_et_classement(requetes, fichiers, bigrammes=None, donnees=None, st
     if idf_donnees is None:
         idf_donnees = dict_idf(donnees)
 
-    # 1. Filtrage booléen / positionnel / tolérant
-    docs_par_requete, requetes_expansees = lecture_requete(requetes, bigrammes, fichiers, donnees_globales=donnees_position, stop_words=stop_words)
+    # Filtrage booléen / positionnel / et tolérance
+    docs_rq, requetes_expansees = lecture_requete(requetes, bigrammes, fichiers, donnees_globales=donnees_position, stop_words=stop_words)
 
-    # 2. Classement par score cosinus sur les documents filtrés
-    resultats_classes = {}
-    for req_id, docs in docs_par_requete.items():
+    # Classement par score cosinus sur les documents filtrés
+    result = {}
+    for req_id, docs in docs_rq.items():
+        
         req_fdist = preparer_requete_tfidf(requetes_expansees[req_id], stop_words)
         vec_req = tfidf_requete(req_fdist, donnees)
         scores = cosine_score(vec_req, donnees, docs_cibles=docs, idf_donnees=idf_donnees)
 
-        classes = [(doc, scores.get(doc, 0.0)) for doc in docs]
-        classes.sort(key=lambda item: item[1], reverse=True)
-        resultats_classes[req_id] = classes
+        aux = [(doc, scores.get(doc, 0.0)) for doc in docs]
+        aux.sort(key=lambda item: item[1], reverse=True)
+        result[req_id] = aux
 
-    return resultats_classes
+    return result
 
 
 def top_3_documents(requete_texte, fichiers, donnees=None,bigrammes=None, stop_words=None, textes_docs=None, donnees_position=None, idf_donnees=None):
@@ -52,14 +53,7 @@ def top_3_documents(requete_texte, fichiers, donnees=None,bigrammes=None, stop_w
         idf_donnees = dict_idf(donnees)
     
 
-    classes = recherche_et_classement(
-        {"q": requete_texte},   
-        fichiers,
-        bigrammes=bigrammes,
-        donnees=donnees,
-        stop_words=stop_words,
-        donnees_position=donnees_position,
-)["q"]
+    aux = recherche_et_classement({"q": requete_texte},   fichiers,bigrammes=bigrammes,donnees=donnees,stop_words=stop_words,donnees_position=donnees_position,)["q"]
 
     return [
         {
@@ -67,5 +61,5 @@ def top_3_documents(requete_texte, fichiers, donnees=None,bigrammes=None, stop_w
             "score": score,
             "texte": textes_docs.get(docno, ""),
         }
-        for docno, score in classes[:3]
+        for docno, score in aux[:3]
     ]

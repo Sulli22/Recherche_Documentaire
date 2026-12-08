@@ -46,20 +46,6 @@ def charger_stopWord(nom_fichier):
     return tab
 
 
-def charger_stemp(nom_fichier):
-    tab=[]
-    with open(nom_fichier, 'r') as f:
-      lignes = f.readlines() 
-
-      for ligne in lignes:
-        cont=ligne.strip().split()
-        aux=[]
-        aux.append(cont[0])
-        aux.append(cont[2])
-        
-        tab.append(aux)
-
-    return tab
 
 
 def charger_donnees(fichiers):
