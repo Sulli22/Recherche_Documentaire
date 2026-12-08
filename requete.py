@@ -135,27 +135,27 @@ def recherche_mots_simples(mots_liste, nom_doc, donnees=None, stop_words=None):
         _,_,donnees = charger_donnees(nom_doc)
  
     stemmer = PorterStemmer()
-    mots_utiles = []
+    utils = []
     for mot in mots_liste:
         m_low = mot.lower().strip(string.punctuation)
         if not m_low:
             continue
         if stop_words and (m_low in stop_words or stemmer.stem(m_low) in stop_words):
             continue
-        mots_utiles.append(m_low)
+        utils.append(m_low)
  
-    if not mots_utiles:
-        mots_utiles = [m.lower().strip(string.punctuation) for m in mots_liste if m.strip(string.punctuation)]
-    if not mots_utiles:
+    if not utils:
+        utils = [m.lower().strip(string.punctuation) for m in mots_liste if m.strip(string.punctuation)]
+    if not utils:
         return []
  
-    ensembles_docs = []
-    for mot in mots_utiles:
+    ens_docs = []
+    for mot in utils:
         mot_stem = stemmer.stem(mot)
         docs_mot = set(positional_index(mot_stem, donnees)["docs"].keys())
-        ensembles_docs.append(docs_mot)
+        ens_docs.append(docs_mot)
  
-    return list(set.union(*ensembles_docs))
+    return list(set.union(*ens_docs))
  
  
 def decouper_par_mot(mots, positions_sep):
@@ -202,8 +202,8 @@ def evaluer_morceau(morceau, morceaux_guillemets, positions, nom_doc, donnees, s
     if not morceau:
         return []
  
-    est_negation = morceau[0].lower() == "not"
-    cible = morceau[1:] if est_negation else morceau
+    neg = morceau[0].lower() == "not"
+    cible = morceau[1:] if neg else morceau
     if not cible:
         return []
  
@@ -213,7 +213,7 @@ def evaluer_morceau(morceau, morceaux_guillemets, positions, nom_doc, donnees, s
     else:
         docs = set(traitement_requete(cible, positions, nom_doc, donnees, stop_words))
  
-    if est_negation and donnees is not None:
+    if neg and donnees is not None:
         tous_les_docs = set(donnees.keys())
         return list(tous_les_docs - docs)
  
@@ -343,44 +343,44 @@ def lecture_requete(requetes, bigrammes_docs, nom_doc=None, donnees_globales=Non
         }
 
         for index, element in enumerate(mots):
-            elem_min = element.lower()
+            elt = element.lower()
 
-            if elem_min in ("or", "and", "not"):
-                positions[elem_min].append(index)
+            if elt in ("or", "and", "not"):
+                positions[elt].append(index)
             if "*" in element and re.search(r"[A-Za-z0-9]", element):
                 positions["*"].append(index)
             if re.search(r"\\\d", element):
                 positions["backslash_chiffre"].append(index)
 
         texte = " ".join(mots)
-        morceaux_guillemets = {}
+        m_g = {}
         for n, phrase in enumerate(re.findall(r'"([^"]*)"', texte)):
-            morceaux_guillemets[f"__phrase{n}__"] = phrase.split()
+            m_g[f"__phrase{n}__"] = phrase.split()
             texte = texte.replace(f'"{phrase}"', f" __phrase{n}__ ", 1)
         mots = texte.replace('"', " ").split()
 
         resultat_requete = []
-        for morceau_or in decouper_par_mot(mots, positions["or"]):
-            pos_and_morceau = [idx for idx, el in enumerate(morceau_or) if el.lower() == "and"]
+        for m_or in decouper_par_mot(mots, positions["or"]):
+            pos_and_morceau = [idx for idx, el in enumerate(m_or) if el.lower() == "and"]
 
             if pos_and_morceau:
                 sous_blocs_and = [
                     evaluer_morceau(
-                        morceau_and,
-                        morceaux_guillemets,
+                        m_and,
+                        m_g,
                         positions,
                         nom_doc,
                         donnees_globales,
                         stop_words,
                     )
-                    for morceau_and in decouper_par_mot(morceau_or, pos_and_morceau)
+                    for m_and in decouper_par_mot(m_or, pos_and_morceau)
                 ]
                 resultat_requete.append(sous_blocs_and)
             else:
                 resultat_requete.append(
                     evaluer_morceau(
-                        morceau_or,
-                        morceaux_guillemets,
+                        m_or,
+                        m_g,
                         positions,
                         nom_doc,
                         donnees_globales,
